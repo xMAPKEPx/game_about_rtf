@@ -1,6 +1,6 @@
 import pygame
 
-from src.player import PlayerModel, GROUND_Y
+from src.models.player import PlayerModel, GROUND_Y
 from levels.level1 import PLATFORMS
 from utils.utils import *
 

@@ -40,6 +40,7 @@ class PlayerModel:
             self.vel_y = 0
             self.on_ground = True
 
+        # 4. Проверка столкновения с платформой
         for platform in platforms:
             if self.rect.colliderect(platform):
                 if self.vel_y > 0:
@@ -49,6 +50,9 @@ class PlayerModel:
                 elif self.vel_y < 0:
                     self.rect.top = platform.bottom
                     self.vel_y = 0
+
+        #todo
+        # 5. Столкновение с конспектом
 
     def draw(self, surface):
         pygame.draw.rect(surface, self.color, self.rect)
