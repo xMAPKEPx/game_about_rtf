@@ -1,31 +1,34 @@
-"""Игровая сцена: сбор материалов и борьба с отвлечениями."""
+"""Игровая сцена: общий игровой цикл для всех локаций."""
 
 import pygame
 
 from game.entities.player import Player
-from game.settings import BACKGROUND_COLOR, PLAYER_START_POSITION
+from game.settings import BACKGROUND_COLOR
 from game.states.base_state import BaseState
 from game.systems.objective_manager import ObjectiveManager
 from game.systems.timer import GameTimer
 from game.ui.hud import HUD
-from game.world.level import Level
 
 
 class PlayingState(BaseState):
-    """Первая локация с управлением героиней и игровыми объектами."""
+    """Универсальная игровая сцена, работающая с любым BaseLevel."""
 
     DISTRACTION_DURATION = 2.8
     DISTRACTION_SPEED_MULTIPLIER = 0.55
-    GAME_DURATION = 180.0
 
     def __init__(self, application) -> None:
         super().__init__(application)
-        self.level = Level()
-        self.player = Player(position=PLAYER_START_POSITION)
-        self.objectives = ObjectiveManager({item.item_id for item in self.level.collectibles})
+
+        # Конкретная локация выбирается менеджером, а не самим игровым экраном.
+        self.level = self.application.level_manager.create_current_level()
+        self.player = Player(position=self.level.player_start_position)
+        self.objectives = ObjectiveManager(
+            {item.item_id for item in self.level.collectibles}
+        )
         self.hud = HUD()
-        self.timer = GameTimer(self.GAME_DURATION)
-        self.message = "Собери материалы и постарайся не отвлекаться."
+        self.timer = GameTimer(self.level.time_limit)
+
+        self.message = self.level.title + ": собери все необходимые материалы."
         self.message_timer = 3.5
         self.distraction_timer = 0.0
         self.active_distractor = None
@@ -38,16 +41,17 @@ class PlayingState(BaseState):
                     self.application.change_state("menu")
                     return
                 if event.key in (pygame.K_e, pygame.K_RETURN):
-                    self._try_collect_item()
+                    self._try_interact()
 
-    def _try_collect_item(self) -> None:
+    def _try_interact(self) -> None:
+        """Сначала пробует подобрать материал, затем открыть тайник."""
         item = self.level.find_nearby_collectible(self.player.rect)
         if item is not None:
             if self.objectives.collect(item):
                 self.message = f"Получено: {item.title}!"
                 self.message_timer = 2.0
                 if self.objectives.is_complete:
-                    self.message = "Материалы собраны. Пора на зачёт!"
+                    self.message = "Все материалы собраны. Пора на зачёт!"
                     self.message_timer = 1.5
                     self.application.change_state("exam")
             return
@@ -55,11 +59,11 @@ class PlayingState(BaseState):
         secret = self.level.find_nearby_secret(self.player.rect)
         if secret is not None and secret.reveal():
             self.timer.add_time(secret.reward_seconds)
-            self.message = f"Тайник найден! +{int(secret.reward_seconds)} секунд."
+            self.message = f"Секрет найден! +{int(secret.reward_seconds)} секунд."
             self.message_timer = 3.0
             return
 
-        self.message = "Рядом нет материалов. Подойди поближе."
+        self.message = "Рядом нет предметов или тайников. Подойди поближе."
         self.message_timer = 1.8
 
     def _update_distractors(self, dt: float) -> None:
@@ -71,7 +75,7 @@ class PlayingState(BaseState):
             self.distraction_timer = max(0.0, self.distraction_timer - dt)
             if self.distraction_timer == 0.0:
                 self.active_distractor = None
-                self.message = "Соберись! Возвращаемся к конспектам."
+                self.message = "Соберись! Возвращаемся к делу."
                 self.message_timer = 2.0
             return
 
@@ -87,7 +91,10 @@ class PlayingState(BaseState):
     def update(self, dt: float) -> None:
         self.timer.update(dt)
         if self.timer.is_finished:
-            self.application.result_data = {"kind": "time_out"}
+            self.application.result_data = {
+                "kind": "time_out",
+                "level_number": self.application.level_manager.current_level_number,
+            }
             self.application.change_state("result")
             return
 
@@ -117,13 +124,14 @@ class PlayingState(BaseState):
         self.player.draw(screen)
 
         nearby_item = self.level.find_nearby_collectible(self.player.rect)
+        nearby_secret = self.level.find_nearby_secret(self.player.rect)
         hint = None
-        if self.distraction_timer > 0.0:
+        if self.distraction_timer > 0.0 and self.active_distractor is not None:
             hint = f"Отвлечение: {self.active_distractor.title}"
         elif nearby_item is not None:
             hint = f"E — подобрать: {nearby_item.title}"
-        elif self.level.find_nearby_secret(self.player.rect) is not None:
-            hint = "E — проверить тайник"
+        elif nearby_secret is not None:
+            hint = "E — открыть тайник"
         elif self.message_timer > 0:
             hint = self.message
         elif self.objectives.is_complete:
@@ -135,4 +143,8 @@ class PlayingState(BaseState):
             hint,
             distraction_active=self.distraction_timer > 0.0,
             time_left=self.timer.formatted_time,
+            level_title=(
+                f"Уровень {self.application.level_manager.current_level_number}: "
+                f"{self.level.title}"
+            ),
         )

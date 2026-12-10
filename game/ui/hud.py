@@ -21,11 +21,12 @@ class HUD:
         hint: str | None,
         distraction_active: bool = False,
         time_left: str = "03:00",
+        level_title: str = "Общежитие",
     ) -> None:
         """Рисует HUD в две строки, не допуская пересечения подписей."""
         pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
 
-        title = self.title_font.render("Общежитие", True, TEXT_COLOR)
+        title = self.title_font.render(level_title, True, TEXT_COLOR)
         timer_label = self.title_font.render(f"Время: {time_left}", True, TEXT_COLOR)
         progress = self.info_font.render(
             f"Материалы: {objectives.collected_count}/{objectives.total_count}",

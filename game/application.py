@@ -10,6 +10,7 @@ from game.states.exam_state import ExamState
 from game.states.menu_state import MenuState
 from game.states.playing_state import PlayingState
 from game.states.result_state import ResultState
+from game.world.level_manager import LevelManager
 
 
 StateFactory = Callable[["Application"], BaseState]
@@ -27,6 +28,7 @@ class Application:
         self.clock = pygame.time.Clock()
         self.is_running = True
         self.result_data: dict[str, int | str] = {"kind": "time_out"}
+        self.level_manager = LevelManager()
 
         # Реестр экранов. Для добавления нового состояния достаточно
         # зарегистрировать его здесь и запросить переход по имени.

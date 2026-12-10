@@ -46,7 +46,8 @@ class MenuState(BaseState):
         )
 
     def _start_game(self) -> None:
-        """Переходит к игровому экрану."""
+        """Начинает кампанию с первого уровня."""
+        self.application.level_manager.reset()
         self.application.change_state("playing")
 
     def _exit_game(self) -> None:
@@ -69,7 +70,7 @@ class MenuState(BaseState):
 
         title = self.title_font.render("Зачёт или жизнь?", True, TEXT_COLOR)
         subtitle = self.subtitle_font.render(
-            "Студенческое приключение в ИРИТ-РТФ",
+            "Общежитие, университет и два зачёта — сможешь справиться?",
             True,
             MUTED_TEXT_COLOR,
         )

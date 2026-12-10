@@ -12,36 +12,9 @@ class ExamState(BaseState):
     QUESTION_TIME = 15.0
     FEEDBACK_DURATION = 0.9
 
-    QUESTIONS = (
-        {
-            "text": "Что выведет print(2 + 3 * 4) в Python?",
-            "answers": ("20", "14", "24", "Ошибка"),
-            "correct": 1,
-        },
-        {
-            "text": "Какой тип данных хранит значения True и False?",
-            "answers": ("str", "int", "bool", "list"),
-            "correct": 2,
-        },
-        {
-            "text": "Как добавить элемент в конец списка items?",
-            "answers": (
-                "items.add(x)",
-                "items.append(x)",
-                "items.push(x)",
-                "append(items, x)",
-            ),
-            "correct": 1,
-        },
-        {
-            "text": "Что вернёт len([10, 20, 30])?",
-            "answers": ("2", "3", "30", "Ошибка"),
-            "correct": 1,
-        },
-    )
-
     def __init__(self, application) -> None:
         super().__init__(application)
+        self.questions = self.application.level_manager.current_definition.exam_questions
         self.question_index = 0
         self.score = 0
         self.time_left = self.QUESTION_TIME
@@ -61,7 +34,7 @@ class ExamState(BaseState):
 
     @property
     def current_question(self) -> dict:
-        return self.QUESTIONS[self.question_index]
+        return self.questions[self.question_index]
 
     def handle_events(self, events: list[pygame.event.Event]) -> None:
         for event in events:
@@ -114,11 +87,12 @@ class ExamState(BaseState):
 
     def _next_question(self) -> None:
         self.question_index += 1
-        if self.question_index >= len(self.QUESTIONS):
+        if self.question_index >= len(self.questions):
             self.application.result_data = {
                 "kind": "exam",
                 "score": self.score,
-                "total": len(self.QUESTIONS),
+                "total": len(self.questions),
+                "level_number": self.application.level_manager.current_level_number,
             }
             self.application.change_state("result")
             return
@@ -131,7 +105,7 @@ class ExamState(BaseState):
         pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 66))
 
         title = self.title_font.render(
-            f"Зачёт — вопрос {self.question_index + 1}/{len(self.QUESTIONS)}",
+            f"Зачёт — вопрос {self.question_index + 1}/{len(self.questions)}",
             True,
             TEXT_COLOR,
         )
