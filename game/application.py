@@ -5,6 +5,8 @@ from collections.abc import Callable
 import pygame
 
 from game.settings import FPS, MAX_DELTA_TIME, WINDOW_SIZE, WINDOW_TITLE
+from game.services.database import Database
+from game.services.save_manager import SaveManager
 from game.states.base_state import BaseState
 from game.states.exam_state import ExamState
 from game.states.menu_state import MenuState
@@ -29,6 +31,8 @@ class Application:
         self.is_running = True
         self.result_data: dict[str, int | str] = {"kind": "time_out"}
         self.level_manager = LevelManager()
+        self.save_manager = SaveManager(Database("database/game_progress.sqlite3"))
+        self.level_manager.set_current_level(min(self.save_manager.unlocked_level, self.level_manager.total_levels))
 
         # Реестр экранов. Для добавления нового состояния достаточно
         # зарегистрировать его здесь и запросить переход по имени.

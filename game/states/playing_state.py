@@ -20,7 +20,11 @@ class PlayingState(BaseState):
     def __init__(self, application) -> None:
         super().__init__(application)
 
+        self.level_number = self.application.level_manager.current_level_number
+        self.application.save_manager.record_attempt(self.level_number)
         self.level = self.application.level_manager.create_current_level()
+        if self.level.secret is not None and self.application.save_manager.is_secret_found(self.level_number):
+            self.level.secret.reveal()
         self.player = Player(position=self.level.player_start_position)
         self.objectives = ObjectiveManager(
             {item.item_id for item in self.level.collectibles}
@@ -65,6 +69,7 @@ class PlayingState(BaseState):
         secret = self.level.find_nearby_secret(self.player.rect)
         if secret is not None and secret.reveal():
             self.timer.add_time(secret.reward_seconds)
+            self.application.save_manager.mark_secret_found(self.level_number)
             self.message = f"Секрет найден! +{int(secret.reward_seconds)} секунд."
             self.message_timer = 3.0
             return

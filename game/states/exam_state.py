@@ -88,6 +88,12 @@ class ExamState(BaseState):
     def _next_question(self) -> None:
         self.question_index += 1
         if self.question_index >= len(self.questions):
+            passed = self.score >= 3
+            self.application.save_manager.record_exam(
+                self.application.level_manager.current_level_number,
+                self.score,
+                passed,
+            )
             self.application.result_data = {
                 "kind": "exam",
                 "score": self.score,
