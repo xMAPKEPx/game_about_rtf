@@ -1,11 +1,16 @@
 """Управление окном, игровым циклом и переключением состояний."""
 
+from collections.abc import Callable
+
 import pygame
 
-from game.settings import FPS, WINDOW_SIZE, WINDOW_TITLE
+from game.settings import FPS, MAX_DELTA_TIME, WINDOW_SIZE, WINDOW_TITLE
 from game.states.base_state import BaseState
 from game.states.menu_state import MenuState
 from game.states.playing_state import PlayingState
+
+
+StateFactory = Callable[["Application"], BaseState]
 
 
 class Application:
@@ -13,49 +18,85 @@ class Application:
 
     def __init__(self) -> None:
         pygame.init()
+        pygame.font.init()
 
         self.screen = pygame.display.set_mode(WINDOW_SIZE)
         pygame.display.set_caption(WINDOW_TITLE)
         self.clock = pygame.time.Clock()
-
         self.is_running = True
 
-        # Application знает, какие состояния доступны в игре.
-        # Сами состояния не создают друг друга напрямую.
-        self._state_types: dict[str, type[BaseState]] = {
+        # Реестр экранов. Для добавления нового состояния достаточно
+        # зарегистрировать его здесь и запросить переход по имени.
+        self._state_factories: dict[str, StateFactory] = {
             "menu": MenuState,
             "playing": PlayingState,
         }
-        self.current_state: BaseState
-        self.change_state("menu")
+
+        self._current_state: BaseState | None = None
+        self._pending_state_name: str | None = "menu"
+        self._apply_pending_state()
+
+    @property
+    def current_state(self) -> BaseState:
+        """Текущее состояние. Свойство гарантирует, что оно уже создано."""
+        if self._current_state is None:
+            raise RuntimeError("Игровое состояние ещё не создано")
+        return self._current_state
 
     def change_state(self, state_name: str) -> None:
-        """Создаёт и устанавливает состояние по его имени."""
-        state_type = self._state_types.get(state_name)
-        if state_type is None:
-            raise ValueError(f"Неизвестное состояние игры: {state_name}")
+        """Запрашивает переключение состояния.
 
-        self.current_state = state_type(self)
+        Переход применяется в безопасной точке игрового цикла, а не посреди
+        обработки события или обновления объекта.
+        """
+        if state_name not in self._state_factories:
+            raise ValueError(f"Неизвестное состояние игры: {state_name}")
+        self._pending_state_name = state_name
+
+    def _apply_pending_state(self) -> None:
+        """Применяет отложенный переход и вызывает lifecycle-методы состояний."""
+        if self._pending_state_name is None:
+            return
+
+        state_name = self._pending_state_name
+        self._pending_state_name = None
+        state_factory = self._state_factories[state_name]
+
+        if self._current_state is not None:
+            self._current_state.on_exit()
+
+        self._current_state = state_factory(self)
+        self._current_state.on_enter()
 
     def run(self) -> None:
         """Запускает основной игровой цикл."""
-        while self.is_running:
-            # dt — время между кадрами в секундах.
-            # Благодаря dt движение не зависит напрямую от FPS.
-            dt = self.clock.tick(FPS) / 1000.0
-            events = pygame.event.get()
+        try:
+            while self.is_running:
+                # dt делает движение независимым от количества FPS.
+                # Ограничение не даёт персонажу резко переместиться после паузы ОС.
+                dt = min(self.clock.tick(FPS) / 1000.0, MAX_DELTA_TIME)
+                events = pygame.event.get()
 
-            for event in events:
-                if event.type == pygame.QUIT:
-                    self.is_running = False
+                for event in events:
+                    if event.type == pygame.QUIT:
+                        self.is_running = False
+                        break
 
-            if not self.is_running:
-                break
+                if not self.is_running:
+                    break
 
-            self.current_state.handle_events(events)
-            self.current_state.update(dt)
-            self.current_state.draw(self.screen)
+                self.current_state.handle_events(events)
+                self._apply_pending_state()
 
-            pygame.display.flip()
+                if not self.is_running:
+                    break
 
-        pygame.quit()
+                self.current_state.update(dt)
+                self._apply_pending_state()
+                self.current_state.draw(self.screen)
+                pygame.display.flip()
+        finally:
+            if self._current_state is not None:
+                self._current_state.on_exit()
+                self._current_state = None
+            pygame.quit()

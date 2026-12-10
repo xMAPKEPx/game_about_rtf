@@ -10,10 +10,20 @@ if TYPE_CHECKING:
 
 
 class BaseState(ABC):
-    """Общий интерфейс состояний: события, обновление и отрисовка."""
+    """Общий интерфейс экранов игры.
+
+    Все состояния умеют обрабатывать события, обновлять логику и рисовать
+    себя. Методы on_enter/on_exit нужны для действий при переключении экранов.
+    """
 
     def __init__(self, application: "Application") -> None:
         self.application = application
+
+    def on_enter(self) -> None:
+        """Вызывается один раз при переходе в это состояние."""
+
+    def on_exit(self) -> None:
+        """Вызывается один раз перед выходом из этого состояния."""
 
     @abstractmethod
     def handle_events(self, events: list[pygame.event.Event]) -> None:
@@ -22,7 +32,7 @@ class BaseState(ABC):
 
     @abstractmethod
     def update(self, dt: float) -> None:
-        """Обновляет логику состояния. dt — время прошедшее с прошлого кадра."""
+        """Обновляет логику состояния; dt — время с прошлого кадра в секундах."""
         raise NotImplementedError
 
     @abstractmethod

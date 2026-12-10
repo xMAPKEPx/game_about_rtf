@@ -1,3 +1,5 @@
+"""Точка входа в игру «Зачёт или жизнь?»"""
+
 from game.application import Application
 
 

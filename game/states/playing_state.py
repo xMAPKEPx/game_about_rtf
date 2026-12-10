@@ -1,18 +1,31 @@
-"""Временный игровой экран для проверки переключения состояний."""
+"""Игровая сцена: первая комната общежития."""
 
 import pygame
 
-from game.settings import BACKGROUND_COLOR, MUTED_TEXT_COLOR, TEXT_COLOR, WINDOW_WIDTH
+from game.entities.player import Player
+from game.settings import (
+    BACKGROUND_COLOR,
+    MUTED_TEXT_COLOR,
+    PANEL_COLOR,
+    PLAYER_START_POSITION,
+    TEXT_COLOR,
+    WINDOW_WIDTH,
+)
 from game.states.base_state import BaseState
+from game.world.level import Level
 
 
 class PlayingState(BaseState):
-    """Пока это заглушка будущего игрового уровня."""
+    """Первая исследуемая локация с управляемой героиней."""
 
     def __init__(self, application) -> None:
         super().__init__(application)
-        self.title_font = pygame.font.Font(None, 58)
-        self.info_font = pygame.font.Font(None, 30)
+
+        self.level = Level()
+        self.player = Player(position=PLAYER_START_POSITION)
+
+        self.title_font = pygame.font.SysFont("arial", 27, bold=True)
+        self.info_font = pygame.font.SysFont("arial", 19)
 
     def handle_events(self, events: list[pygame.event.Event]) -> None:
         for event in events:
@@ -21,20 +34,31 @@ class PlayingState(BaseState):
                 return
 
     def update(self, dt: float) -> None:
-        # Здесь позже появятся обновление персонажа, объектов и таймера.
-        pass
+        self.player.update(
+            dt=dt,
+            bounds=self.level.bounds,
+            obstacles=self.level.obstacles,
+        )
 
     def draw(self, screen: pygame.Surface) -> None:
         screen.fill(BACKGROUND_COLOR)
+        self.level.draw(screen)
+        self.player.draw(screen)
 
-        title = self.title_font.render("Подготовка к зачёту", True, TEXT_COLOR)
-        info = self.info_font.render(
-            "Игровой уровень пока находится в разработке",
+        # Верхняя информационная панель.
+        pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
+        title = self.title_font.render("Общежитие — комната героини", True, TEXT_COLOR)
+        controls = self.info_font.render(
+            "WASD / стрелки — движение     ESC — главное меню",
             True,
             MUTED_TEXT_COLOR,
         )
-        hint = self.info_font.render("Нажми ESC, чтобы вернуться в меню", True, MUTED_TEXT_COLOR)
+        screen.blit(title, (28, 7))
+        screen.blit(controls, (28, 34))
 
-        screen.blit(title, title.get_rect(center=(WINDOW_WIDTH // 2, 190)))
-        screen.blit(info, info.get_rect(center=(WINDOW_WIDTH // 2, 260)))
-        screen.blit(hint, hint.get_rect(center=(WINDOW_WIDTH // 2, 320)))
+        hint = self.info_font.render(
+            "Осмотрись: скоро здесь появятся конспекты и отвлекающие факторы.",
+            True,
+            TEXT_COLOR,
+        )
+        screen.blit(hint, hint.get_rect(center=(WINDOW_WIDTH // 2, 520)))
