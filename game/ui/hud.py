@@ -20,6 +20,7 @@ class HUD:
         objectives: ObjectiveManager,
         hint: str | None,
         distraction_active: bool = False,
+        time_left: str = "03:00",
     ) -> None:
         pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
 
@@ -34,14 +35,17 @@ class HUD:
             True,
             MUTED_TEXT_COLOR,
         )
+        timer_label = self.title_font.render(f"Время: {time_left}", True, TEXT_COLOR)
 
         screen.blit(title, (24, 5))
         screen.blit(progress, (WINDOW_WIDTH - progress.get_width() - 24, 8))
         screen.blit(controls, (24, 34))
+        screen.blit(timer_label, timer_label.get_rect(midtop=(WINDOW_WIDTH // 2 + 35, 5)))
 
         if distraction_active:
             status = self.info_font.render("ВНИМАНИЕ РАССЕЯНО", True, (255, 190, 110))
-            screen.blit(status, (WINDOW_WIDTH - status.get_width() - 24, 34))
+            status_x = WINDOW_WIDTH - status.get_width() - 24
+            screen.blit(status, (status_x, 34))
 
         if hint:
             text = self.hint_font.render(hint, True, TEXT_COLOR)

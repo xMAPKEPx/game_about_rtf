@@ -6,6 +6,7 @@ from game.entities.player import Player
 from game.settings import BACKGROUND_COLOR, PLAYER_START_POSITION
 from game.states.base_state import BaseState
 from game.systems.objective_manager import ObjectiveManager
+from game.systems.timer import GameTimer
 from game.ui.hud import HUD
 from game.world.level import Level
 
@@ -15,6 +16,7 @@ class PlayingState(BaseState):
 
     DISTRACTION_DURATION = 2.8
     DISTRACTION_SPEED_MULTIPLIER = 0.55
+    GAME_DURATION = 180.0
 
     def __init__(self, application) -> None:
         super().__init__(application)
@@ -22,6 +24,7 @@ class PlayingState(BaseState):
         self.player = Player(position=PLAYER_START_POSITION)
         self.objectives = ObjectiveManager({item.item_id for item in self.level.collectibles})
         self.hud = HUD()
+        self.timer = GameTimer(self.GAME_DURATION)
         self.message = "Собери материалы и постарайся не отвлекаться."
         self.message_timer = 3.5
         self.distraction_timer = 0.0
@@ -48,8 +51,8 @@ class PlayingState(BaseState):
             self.message = f"Получено: {item.title}!"
             self.message_timer = 2.0
             if self.objectives.is_complete:
-                self.message = "Все материалы собраны! Можно готовиться к зачёту."
-                self.message_timer = 5.0
+                self.application.game_won = True
+                self.application.change_state("result")
 
     def _update_distractors(self, dt: float) -> None:
         """Обновляет отвлечения и активирует ближайшее доступное."""
@@ -74,6 +77,12 @@ class PlayingState(BaseState):
                 break
 
     def update(self, dt: float) -> None:
+        self.timer.update(dt)
+        if self.timer.is_finished:
+            self.application.game_won = False
+            self.application.change_state("result")
+            return
+
         self.elapsed_time += dt
         self._update_distractors(dt)
 
@@ -111,4 +120,5 @@ class PlayingState(BaseState):
             self.objectives,
             hint,
             distraction_active=self.distraction_timer > 0.0,
+            time_left=self.timer.formatted_time,
         )

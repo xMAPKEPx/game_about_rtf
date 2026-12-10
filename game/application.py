@@ -8,6 +8,7 @@ from game.settings import FPS, MAX_DELTA_TIME, WINDOW_SIZE, WINDOW_TITLE
 from game.states.base_state import BaseState
 from game.states.menu_state import MenuState
 from game.states.playing_state import PlayingState
+from game.states.result_state import ResultState
 
 
 StateFactory = Callable[["Application"], BaseState]
@@ -24,12 +25,14 @@ class Application:
         pygame.display.set_caption(WINDOW_TITLE)
         self.clock = pygame.time.Clock()
         self.is_running = True
+        self.game_won = False
 
         # Реестр экранов. Для добавления нового состояния достаточно
         # зарегистрировать его здесь и запросить переход по имени.
         self._state_factories: dict[str, StateFactory] = {
             "menu": MenuState,
             "playing": PlayingState,
+            "result": ResultState,
         }
 
         self._current_state: BaseState | None = None
