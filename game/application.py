@@ -10,6 +10,7 @@ from game.services.save_manager import SaveManager
 from game.states.base_state import BaseState
 from game.states.exam_state import ExamState
 from game.states.menu_state import MenuState
+from game.states.level_select_state import LevelSelectState
 from game.states.playing_state import PlayingState
 from game.states.result_state import ResultState
 from game.world.level_manager import LevelManager
@@ -38,6 +39,7 @@ class Application:
         # зарегистрировать его здесь и запросить переход по имени.
         self._state_factories: dict[str, StateFactory] = {
             "menu": MenuState,
+            "level_select": LevelSelectState,
             "playing": PlayingState,
             "exam": ExamState,
             "result": ResultState,

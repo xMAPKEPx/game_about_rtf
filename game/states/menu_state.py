@@ -35,9 +35,14 @@ class MenuState(BaseState):
             font=self.button_font,
             on_click=self._start_game,
         )
+        self.level_select_button = Button(
+            x=button_x, y=337, width=button_width, height=button_height,
+            text="Выбор уровня", font=self.button_font,
+            on_click=self._open_level_select,
+        )
         self.continue_button = Button(
             x=button_x,
-            y=337,
+            y=404,
             width=button_width,
             height=button_height,
             text="Продолжить кампанию",
@@ -46,7 +51,7 @@ class MenuState(BaseState):
         )
         self.exit_button = Button(
             x=button_x,
-            y=405,
+            y=471,
             width=button_width,
             height=button_height,
             text="Выход",
@@ -59,6 +64,9 @@ class MenuState(BaseState):
         self.application.save_manager.reset_progress()
         self.application.level_manager.reset()
         self.application.change_state("playing")
+
+    def _open_level_select(self) -> None:
+        self.application.change_state("level_select")
 
     def _continue_game(self) -> None:
         """Начинает новую попытку на последнем открытом уровне."""
@@ -76,6 +84,8 @@ class MenuState(BaseState):
     def handle_events(self, events: list[pygame.event.Event]) -> None:
         for event in events:
             if self.start_button.handle_event(event):
+                return
+            if self.level_select_button.handle_event(event):
                 return
             if self.continue_button.handle_event(event):
                 return
@@ -105,5 +115,6 @@ class MenuState(BaseState):
         )
         self.continue_button.text = f"Продолжить — уровень {unlocked}"
         self.start_button.draw(screen)
+        self.level_select_button.draw(screen)
         self.continue_button.draw(screen)
         self.exit_button.draw(screen)
