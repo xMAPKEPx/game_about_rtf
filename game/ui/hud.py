@@ -1,0 +1,37 @@
+"""Отрисовка игровой информации (HUD)."""
+
+import pygame
+
+from game.settings import MUTED_TEXT_COLOR, PANEL_COLOR, TEXT_COLOR, WINDOW_WIDTH
+from game.systems.objective_manager import ObjectiveManager
+
+
+class HUD:
+    """Показывает прогресс и подсказки управления."""
+
+    def __init__(self) -> None:
+        self.title_font = pygame.font.SysFont("arial", 25, bold=True)
+        self.info_font = pygame.font.SysFont("arial", 18)
+        self.hint_font = pygame.font.SysFont("arial", 20, bold=True)
+
+    def draw(self, screen: pygame.Surface, objectives: ObjectiveManager, hint: str | None) -> None:
+        pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
+
+        title = self.title_font.render("Общежитие — собираем материалы", True, TEXT_COLOR)
+        progress = self.info_font.render(
+            f"Конспекты: {objectives.collected_count}/{objectives.total_count}",
+            True,
+            MUTED_TEXT_COLOR,
+        )
+        controls = self.info_font.render("WASD — движение   E — подобрать   ESC — меню", True, MUTED_TEXT_COLOR)
+
+        screen.blit(title, (24, 5))
+        screen.blit(progress, (WINDOW_WIDTH - progress.get_width() - 24, 8))
+        screen.blit(controls, (24, 34))
+
+        if hint:
+            text = self.hint_font.render(hint, True, TEXT_COLOR)
+            background = pygame.Rect(0, 0, text.get_width() + 30, 42)
+            background.center = (WINDOW_WIDTH // 2, 520)
+            pygame.draw.rect(screen, PANEL_COLOR, background, border_radius=9)
+            screen.blit(text, text.get_rect(center=background.center))

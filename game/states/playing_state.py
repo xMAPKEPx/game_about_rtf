@@ -1,37 +1,49 @@
-"""Игровая сцена: первая комната общежития."""
+"""Игровая сцена: сбор учебных материалов в комнате общежития."""
 
 import pygame
 
 from game.entities.player import Player
-from game.settings import (
-    BACKGROUND_COLOR,
-    MUTED_TEXT_COLOR,
-    PANEL_COLOR,
-    PLAYER_START_POSITION,
-    TEXT_COLOR,
-    WINDOW_WIDTH,
-)
+from game.settings import BACKGROUND_COLOR, PLAYER_START_POSITION
 from game.states.base_state import BaseState
+from game.systems.objective_manager import ObjectiveManager
+from game.ui.hud import HUD
 from game.world.level import Level
 
 
 class PlayingState(BaseState):
-    """Первая исследуемая локация с управляемой героиней."""
+    """Первая локация с управлением героиней и сбором предметов."""
 
     def __init__(self, application) -> None:
         super().__init__(application)
-
         self.level = Level()
         self.player = Player(position=PLAYER_START_POSITION)
-
-        self.title_font = pygame.font.SysFont("arial", 27, bold=True)
-        self.info_font = pygame.font.SysFont("arial", 19)
+        self.objectives = ObjectiveManager({item.item_id for item in self.level.collectibles})
+        self.hud = HUD()
+        self.message = "Найди конспекты и подойди к ним, чтобы подобрать."
+        self.message_timer = 3.5
 
     def handle_events(self, events: list[pygame.event.Event]) -> None:
         for event in events:
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                self.application.change_state("menu")
-                return
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self.application.change_state("menu")
+                    return
+                if event.key in (pygame.K_e, pygame.K_RETURN):
+                    self._try_collect_item()
+
+    def _try_collect_item(self) -> None:
+        item = self.level.find_nearby_collectible(self.player.rect)
+        if item is None:
+            self.message = "Рядом нет материалов. Подойди поближе."
+            self.message_timer = 1.8
+            return
+
+        if self.objectives.collect(item):
+            self.message = f"Получено: {item.title}!"
+            self.message_timer = 2.0
+            if self.objectives.is_complete:
+                self.message = "Все материалы собраны! Можно готовиться к зачёту."
+                self.message_timer = 5.0
 
     def update(self, dt: float) -> None:
         self.player.update(
@@ -39,26 +51,20 @@ class PlayingState(BaseState):
             bounds=self.level.bounds,
             obstacles=self.level.obstacles,
         )
+        self.message_timer = max(0.0, self.message_timer - dt)
 
     def draw(self, screen: pygame.Surface) -> None:
         screen.fill(BACKGROUND_COLOR)
         self.level.draw(screen)
         self.player.draw(screen)
 
-        # Верхняя информационная панель.
-        pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
-        title = self.title_font.render("Общежитие — комната героини", True, TEXT_COLOR)
-        controls = self.info_font.render(
-            "WASD / стрелки — движение     ESC — главное меню",
-            True,
-            MUTED_TEXT_COLOR,
-        )
-        screen.blit(title, (28, 7))
-        screen.blit(controls, (28, 34))
+        nearby_item = self.level.find_nearby_collectible(self.player.rect)
+        hint = None
+        if nearby_item is not None:
+            hint = f"E — подобрать: {nearby_item.title}"
+        elif self.message_timer > 0:
+            hint = self.message
+        elif self.objectives.is_complete:
+            hint = "Все материалы собраны!"
 
-        hint = self.info_font.render(
-            "Осмотрись: скоро здесь появятся конспекты и отвлекающие факторы.",
-            True,
-            TEXT_COLOR,
-        )
-        screen.blit(hint, hint.get_rect(center=(WINDOW_WIDTH // 2, 520)))
+        self.hud.draw(screen, self.objectives, hint)

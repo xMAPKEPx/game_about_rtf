@@ -2,6 +2,8 @@
 
 import pygame
 
+from game.entities.collectible import Collectible
+
 from game.settings import (
     BED_COLOR,
     DESK_COLOR,
@@ -36,6 +38,14 @@ class Level:
             self.bookshelf,
         ]
 
+        # Учебные материалы лежат в свободных местах комнаты.
+        self.collectibles = [
+            Collectible("lecture_notes", "Конспект лекций", (390, 125), (75, 135, 190), "К"),
+            Collectible("seminar_notes", "Записи семинаров", (520, 390), (85, 155, 110), "С"),
+            Collectible("methodical", "Методичка", (350, 425), (190, 145, 75), "М"),
+            Collectible("cheat_sheet", "Шпаргалка", (545, 265), (170, 105, 145), "Ш"),
+        ]
+
     def draw(self, screen: pygame.Surface) -> None:
         """Рисует пол, стены и предметы мебели."""
         screen.fill(ROOM_BACKGROUND_COLOR)
@@ -46,6 +56,18 @@ class Level:
         self._draw_desk(screen)
         self._draw_wardrobe(screen)
         self._draw_bookshelf(screen)
+        for item in self.collectibles:
+            item.draw(screen)
+
+    def find_nearby_collectible(self, player_rect: pygame.Rect) -> Collectible | None:
+        """Возвращает ближайший доступный предмет в радиусе взаимодействия."""
+        nearby = [item for item in self.collectibles if item.is_near(player_rect)]
+        if not nearby:
+            return None
+        return min(
+            nearby,
+            key=lambda item: pygame.Vector2(item.rect.center).distance_to(player_rect.center),
+        )
 
     def _draw_floor(self, screen: pygame.Surface) -> None:
         """Рисует простой клетчатый пол."""
