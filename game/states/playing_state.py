@@ -3,15 +3,16 @@
 import pygame
 
 from game.entities.player import Player
-from game.settings import BACKGROUND_COLOR
+from game.settings import BACKGROUND_COLOR, WINDOW_SIZE
 from game.states.base_state import BaseState
+from game.systems.camera import Camera
 from game.systems.objective_manager import ObjectiveManager
 from game.systems.timer import GameTimer
 from game.ui.hud import HUD
 
 
 class PlayingState(BaseState):
-    """Универсальная игровая сцена, работающая с любым BaseLevel."""
+    """Универсальная игровая сцена с камерой для карт любого размера."""
 
     DISTRACTION_DURATION = 2.8
     DISTRACTION_SPEED_MULTIPLIER = 0.55
@@ -19,7 +20,6 @@ class PlayingState(BaseState):
     def __init__(self, application) -> None:
         super().__init__(application)
 
-        # Конкретная локация выбирается менеджером, а не самим игровым экраном.
         self.level = self.application.level_manager.create_current_level()
         self.player = Player(position=self.level.player_start_position)
         self.objectives = ObjectiveManager(
@@ -27,6 +27,12 @@ class PlayingState(BaseState):
         )
         self.hud = HUD()
         self.timer = GameTimer(self.level.time_limit)
+
+        # Мир рисуется в собственной поверхности. Камера затем показывает
+        # только прямоугольную область размером с окно игры.
+        self.world_surface = pygame.Surface(self.level.world_size)
+        self.camera = Camera(self.level.world_size, WINDOW_SIZE)
+        self.camera.update(self.player.rect)
 
         self.message = self.level.title + ": собери все необходимые материалы."
         self.message_timer = 3.5
@@ -112,16 +118,20 @@ class PlayingState(BaseState):
             obstacles=self.level.obstacles,
             speed_multiplier=speed_multiplier,
         )
+        self.camera.update(self.player.rect)
         self.message_timer = max(0.0, self.message_timer - dt)
 
     def draw(self, screen: pygame.Surface) -> None:
-        screen.fill(BACKGROUND_COLOR)
+        self.world_surface.fill(BACKGROUND_COLOR)
         self.level.draw(
-            screen,
+            self.world_surface,
             elapsed_time=self.elapsed_time,
             player_rect=self.player.rect,
         )
-        self.player.draw(screen)
+        self.player.draw(self.world_surface)
+
+        screen.fill(BACKGROUND_COLOR)
+        screen.blit(self.world_surface, (0, 0), self.camera.viewport_rect)
 
         nearby_item = self.level.find_nearby_collectible(self.player.rect)
         nearby_secret = self.level.find_nearby_secret(self.player.rect)
@@ -145,6 +155,6 @@ class PlayingState(BaseState):
             time_left=self.timer.formatted_time,
             level_title=(
                 f"Уровень {self.application.level_manager.current_level_number}: "
-                f"{self.level.title}"
+                f"{self.level.title.replace('Корпус ', '')}"
             ),
         )

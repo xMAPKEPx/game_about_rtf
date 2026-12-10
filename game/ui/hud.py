@@ -10,8 +10,9 @@ class HUD:
     """Показывает прогресс, управление и состояние героини."""
 
     def __init__(self) -> None:
-        self.title_font = pygame.font.SysFont("arial", 23, bold=True)
-        self.info_font = pygame.font.SysFont("arial", 17)
+        self.title_font = pygame.font.SysFont("arial", 19, bold=True)
+        self.timer_font = pygame.font.SysFont("arial", 22, bold=True)
+        self.info_font = pygame.font.SysFont("arial", 16)
         self.hint_font = pygame.font.SysFont("arial", 20, bold=True)
 
     def draw(
@@ -27,7 +28,14 @@ class HUD:
         pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
 
         title = self.title_font.render(level_title, True, TEXT_COLOR)
-        timer_label = self.title_font.render(f"Время: {time_left}", True, TEXT_COLOR)
+        # Левая зона HUD ограничена, чтобы длинное название этажа
+        # не пересекалось с таймером в центре.
+        if title.get_width() > 350:
+            compact_title = level_title
+            while compact_title and self.title_font.size(compact_title + "…")[0] > 350:
+                compact_title = compact_title[:-1]
+            title = self.title_font.render(compact_title + "…", True, TEXT_COLOR)
+        timer_label = self.timer_font.render(f"Время: {time_left}", True, TEXT_COLOR)
         progress = self.info_font.render(
             f"Материалы: {objectives.collected_count}/{objectives.total_count}",
             True,
