@@ -1,0 +1,81 @@
+"""Главное меню игры."""
+
+import pygame
+
+from game.settings import (
+    BACKGROUND_COLOR,
+    MUTED_TEXT_COLOR,
+    TEXT_COLOR,
+    WINDOW_WIDTH,
+)
+from game.states.base_state import BaseState
+from game.ui.button import Button
+
+
+class MenuState(BaseState):
+    """Экран главного меню."""
+
+    def __init__(self, application) -> None:
+        super().__init__(application)
+
+        self.title_font = pygame.font.Font(None, 76)
+        self.subtitle_font = pygame.font.Font(None, 30)
+        self.button_font = pygame.font.Font(None, 38)
+
+        button_width = 250
+        button_height = 58
+        button_x = (WINDOW_WIDTH - button_width) // 2
+
+        self.start_button = Button(
+            x=button_x,
+            y=300,
+            width=button_width,
+            height=button_height,
+            text="Начать игру",
+            font=self.button_font,
+            on_click=self._start_game,
+        )
+        self.exit_button = Button(
+            x=button_x,
+            y=375,
+            width=button_width,
+            height=button_height,
+            text="Выход",
+            font=self.button_font,
+            on_click=self._exit_game,
+        )
+
+    def _start_game(self) -> None:
+        """Переходит к игровому экрану."""
+        self.application.change_state("playing")
+
+    def _exit_game(self) -> None:
+        """Завершает приложение."""
+        self.application.is_running = False
+
+    def handle_events(self, events: list[pygame.event.Event]) -> None:
+        for event in events:
+            if self.start_button.handle_event(event):
+                return
+            if self.exit_button.handle_event(event):
+                return
+
+    def update(self, dt: float) -> None:
+        # Пока в меню нет анимаций, поэтому обновлять нечего.
+        pass
+
+    def draw(self, screen: pygame.Surface) -> None:
+        screen.fill(BACKGROUND_COLOR)
+
+        title = self.title_font.render("Зачёт или жизнь?", True, TEXT_COLOR)
+        subtitle = self.subtitle_font.render(
+            "Студенческое приключение в ИРИТ-РТФ",
+            True,
+            MUTED_TEXT_COLOR,
+        )
+
+        screen.blit(title, title.get_rect(center=(WINDOW_WIDTH // 2, 145)))
+        screen.blit(subtitle, subtitle.get_rect(center=(WINDOW_WIDTH // 2, 205)))
+
+        self.start_button.draw(screen)
+        self.exit_button.draw(screen)
