@@ -33,6 +33,7 @@ class Player:
         dt: float,
         bounds: pygame.Rect,
         obstacles: list[pygame.Rect],
+        speed_multiplier: float = 1.0,
     ) -> None:
         """Перемещает героиню с учётом стен и мебели."""
         keys = pygame.key.get_pressed()
@@ -49,7 +50,7 @@ class Player:
 
         # Нормализация не позволяет двигаться по диагонали быстрее.
         direction.normalize_ip()
-        movement = direction * self.speed * dt
+        movement = direction * self.speed * speed_multiplier * dt
 
         # Раздельное перемещение по осям позволяет скользить вдоль мебели.
         self._move_axis(movement.x, horizontal=True, bounds=bounds, obstacles=obstacles)

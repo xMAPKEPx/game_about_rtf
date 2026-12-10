@@ -3,6 +3,7 @@
 import pygame
 
 from game.entities.collectible import Collectible
+from game.entities.distractor import Distractor
 
 from game.settings import (
     BED_COLOR,
@@ -46,8 +47,39 @@ class Level:
             Collectible("cheat_sheet", "Шпаргалка", (545, 265), (170, 105, 145), "Ш"),
         ]
 
-    def draw(self, screen: pygame.Surface) -> None:
-        """Рисует пол, стены и предметы мебели."""
+        # Отвлекающие факторы. Их зоны не перекрывают мебель.
+        self.distractors = [
+            Distractor(
+                "music_speaker",
+                "Музыка",
+                (405, 285),
+                (105, 115, 195),
+                "♪",
+                "Классный трек! Хочется заслушаться...",
+                radius=82.0,
+            ),
+            Distractor(
+                "friends",
+                "Друзья",
+                (485, 155),
+                (190, 125, 85),
+                "!",
+                "Друзья зовут поболтать. Сложно отказаться!",
+                radius=78.0,
+            ),
+            Distractor(
+                "phone",
+                "Телефон",
+                (570, 355),
+                (85, 155, 145),
+                "☎",
+                "Новое уведомление! Опять кто-то написал.",
+                radius=76.0,
+            ),
+        ]
+
+    def draw(self, screen: pygame.Surface, elapsed_time: float = 0.0) -> None:
+        """Рисует комнату, мебель, отвлечения и учебные материалы."""
         screen.fill(ROOM_BACKGROUND_COLOR)
         self._draw_floor(screen)
         pygame.draw.rect(screen, WALL_COLOR, self.room_rect, width=12, border_radius=5)
@@ -56,6 +88,8 @@ class Level:
         self._draw_desk(screen)
         self._draw_wardrobe(screen)
         self._draw_bookshelf(screen)
+        for distractor in self.distractors:
+            distractor.draw(screen, elapsed_time)
         for item in self.collectibles:
             item.draw(screen)
 

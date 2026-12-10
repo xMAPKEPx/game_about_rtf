@@ -7,14 +7,20 @@ from game.systems.objective_manager import ObjectiveManager
 
 
 class HUD:
-    """Показывает прогресс и подсказки управления."""
+    """Показывает прогресс, управление и состояние героини."""
 
     def __init__(self) -> None:
         self.title_font = pygame.font.SysFont("arial", 25, bold=True)
         self.info_font = pygame.font.SysFont("arial", 18)
         self.hint_font = pygame.font.SysFont("arial", 20, bold=True)
 
-    def draw(self, screen: pygame.Surface, objectives: ObjectiveManager, hint: str | None) -> None:
+    def draw(
+        self,
+        screen: pygame.Surface,
+        objectives: ObjectiveManager,
+        hint: str | None,
+        distraction_active: bool = False,
+    ) -> None:
         pygame.draw.rect(screen, PANEL_COLOR, (0, 0, WINDOW_WIDTH, 58))
 
         title = self.title_font.render("Общежитие — собираем материалы", True, TEXT_COLOR)
@@ -23,11 +29,19 @@ class HUD:
             True,
             MUTED_TEXT_COLOR,
         )
-        controls = self.info_font.render("WASD — движение   E — подобрать   ESC — меню", True, MUTED_TEXT_COLOR)
+        controls = self.info_font.render(
+            "WASD — движение   E — подобрать   ESC — меню",
+            True,
+            MUTED_TEXT_COLOR,
+        )
 
         screen.blit(title, (24, 5))
         screen.blit(progress, (WINDOW_WIDTH - progress.get_width() - 24, 8))
         screen.blit(controls, (24, 34))
+
+        if distraction_active:
+            status = self.info_font.render("ВНИМАНИЕ РАССЕЯНО", True, (255, 190, 110))
+            screen.blit(status, (WINDOW_WIDTH - status.get_width() - 24, 34))
 
         if hint:
             text = self.hint_font.render(hint, True, TEXT_COLOR)
