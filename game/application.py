@@ -6,6 +6,7 @@ import pygame
 
 from game.settings import FPS, MAX_DELTA_TIME, WINDOW_SIZE, WINDOW_TITLE
 from game.states.base_state import BaseState
+from game.states.exam_state import ExamState
 from game.states.menu_state import MenuState
 from game.states.playing_state import PlayingState
 from game.states.result_state import ResultState
@@ -25,13 +26,14 @@ class Application:
         pygame.display.set_caption(WINDOW_TITLE)
         self.clock = pygame.time.Clock()
         self.is_running = True
-        self.game_won = False
+        self.result_data: dict[str, int | str] = {"kind": "time_out"}
 
         # Реестр экранов. Для добавления нового состояния достаточно
         # зарегистрировать его здесь и запросить переход по имени.
         self._state_factories: dict[str, StateFactory] = {
             "menu": MenuState,
             "playing": PlayingState,
+            "exam": ExamState,
             "result": ResultState,
         }
 

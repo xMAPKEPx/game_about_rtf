@@ -42,17 +42,25 @@ class PlayingState(BaseState):
 
     def _try_collect_item(self) -> None:
         item = self.level.find_nearby_collectible(self.player.rect)
-        if item is None:
-            self.message = "Рядом нет материалов. Подойди поближе."
-            self.message_timer = 1.8
+        if item is not None:
+            if self.objectives.collect(item):
+                self.message = f"Получено: {item.title}!"
+                self.message_timer = 2.0
+                if self.objectives.is_complete:
+                    self.message = "Материалы собраны. Пора на зачёт!"
+                    self.message_timer = 1.5
+                    self.application.change_state("exam")
             return
 
-        if self.objectives.collect(item):
-            self.message = f"Получено: {item.title}!"
-            self.message_timer = 2.0
-            if self.objectives.is_complete:
-                self.application.game_won = True
-                self.application.change_state("result")
+        secret = self.level.find_nearby_secret(self.player.rect)
+        if secret is not None and secret.reveal():
+            self.timer.add_time(secret.reward_seconds)
+            self.message = f"Тайник найден! +{int(secret.reward_seconds)} секунд."
+            self.message_timer = 3.0
+            return
+
+        self.message = "Рядом нет материалов. Подойди поближе."
+        self.message_timer = 1.8
 
     def _update_distractors(self, dt: float) -> None:
         """Обновляет отвлечения и активирует ближайшее доступное."""
@@ -79,7 +87,7 @@ class PlayingState(BaseState):
     def update(self, dt: float) -> None:
         self.timer.update(dt)
         if self.timer.is_finished:
-            self.application.game_won = False
+            self.application.result_data = {"kind": "time_out"}
             self.application.change_state("result")
             return
 
@@ -101,7 +109,11 @@ class PlayingState(BaseState):
 
     def draw(self, screen: pygame.Surface) -> None:
         screen.fill(BACKGROUND_COLOR)
-        self.level.draw(screen, elapsed_time=self.elapsed_time)
+        self.level.draw(
+            screen,
+            elapsed_time=self.elapsed_time,
+            player_rect=self.player.rect,
+        )
         self.player.draw(screen)
 
         nearby_item = self.level.find_nearby_collectible(self.player.rect)
@@ -110,6 +122,8 @@ class PlayingState(BaseState):
             hint = f"Отвлечение: {self.active_distractor.title}"
         elif nearby_item is not None:
             hint = f"E — подобрать: {nearby_item.title}"
+        elif self.level.find_nearby_secret(self.player.rect) is not None:
+            hint = "E — проверить тайник"
         elif self.message_timer > 0:
             hint = self.message
         elif self.objectives.is_complete:

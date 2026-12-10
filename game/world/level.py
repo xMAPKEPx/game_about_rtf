@@ -4,6 +4,7 @@ import pygame
 
 from game.entities.collectible import Collectible
 from game.entities.distractor import Distractor
+from game.entities.secret import HiddenCache
 
 from game.settings import (
     BED_COLOR,
@@ -31,13 +32,19 @@ class Level:
         self.desk = pygame.Rect(640, 108, 210, 112)
         self.wardrobe = pygame.Rect(82, 354, 150, 105)
         self.bookshelf = pygame.Rect(722, 350, 155, 108)
+        # Новое препятствие в центре комнаты немного усложняет маршрут.
+        self.chair = pygame.Rect(412, 350, 74, 62)
 
         self.obstacles = [
             self.bed,
             self.desk,
             self.wardrobe,
             self.bookshelf,
+            self.chair,
         ]
+
+        # Необязательный тайник: его можно найти рядом с кроватью.
+        self.secret = HiddenCache(position=(265, 292), reward_seconds=20.0)
 
         # Учебные материалы лежат в свободных местах комнаты.
         self.collectibles = [
@@ -78,7 +85,12 @@ class Level:
             ),
         ]
 
-    def draw(self, screen: pygame.Surface, elapsed_time: float = 0.0) -> None:
+    def draw(
+        self,
+        screen: pygame.Surface,
+        elapsed_time: float = 0.0,
+        player_rect: pygame.Rect | None = None,
+    ) -> None:
         """Рисует комнату, мебель, отвлечения и учебные материалы."""
         screen.fill(ROOM_BACKGROUND_COLOR)
         self._draw_floor(screen)
@@ -88,10 +100,17 @@ class Level:
         self._draw_desk(screen)
         self._draw_wardrobe(screen)
         self._draw_bookshelf(screen)
+        self._draw_chair(screen)
         for distractor in self.distractors:
             distractor.draw(screen, elapsed_time)
+        if player_rect is not None:
+            self.secret.draw(screen, player_rect)
         for item in self.collectibles:
             item.draw(screen)
+
+    def find_nearby_secret(self, player_rect: pygame.Rect) -> HiddenCache | None:
+        """Возвращает тайник, если героиня может его открыть."""
+        return self.secret if self.secret.is_near(player_rect) else None
 
     def find_nearby_collectible(self, player_rect: pygame.Rect) -> Collectible | None:
         """Возвращает ближайший доступный предмет в радиусе взаимодействия."""
@@ -145,6 +164,25 @@ class Level:
         pygame.draw.line(screen, FURNITURE_BORDER_COLOR, inner.center, (inner.centerx, inner.bottom), 3)
         pygame.draw.circle(screen, (225, 195, 125), (inner.centerx - 8, inner.centery), 3)
         pygame.draw.circle(screen, (225, 195, 125), (inner.centerx + 8, inner.centery), 3)
+
+    def _draw_chair(self, screen: pygame.Surface) -> None:
+        """Рисует стул, который создаёт небольшой обход в центральной части комнаты."""
+        back = pygame.Rect(self.chair.x + 9, self.chair.y, self.chair.width - 18, 22)
+        seat = pygame.Rect(self.chair.x, self.chair.y + 20, self.chair.width, 25)
+        pygame.draw.rect(screen, (93, 72, 61), back, border_radius=6)
+        pygame.draw.rect(screen, (145, 105, 78), seat, border_radius=5)
+        pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, back, width=3, border_radius=6)
+        pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, seat, width=3, border_radius=5)
+        pygame.draw.line(
+            screen, FURNITURE_BORDER_COLOR,
+            (self.chair.x + 9, self.chair.y + 43),
+            (self.chair.x + 5, self.chair.bottom), 4,
+        )
+        pygame.draw.line(
+            screen, FURNITURE_BORDER_COLOR,
+            (self.chair.right - 9, self.chair.y + 43),
+            (self.chair.right - 5, self.chair.bottom), 4,
+        )
 
     def _draw_bookshelf(self, screen: pygame.Surface) -> None:
         pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, self.bookshelf, border_radius=5)

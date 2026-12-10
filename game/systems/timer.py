@@ -27,6 +27,12 @@ class GameTimer:
             raise ValueError("dt не может быть отрицательным")
         self.remaining_time = max(0.0, self.remaining_time - dt)
 
+    def add_time(self, seconds: float) -> None:
+        """Добавляет бонусное время, например за найденный тайник."""
+        if seconds < 0:
+            raise ValueError("Добавляемое время не может быть отрицательным")
+        self.remaining_time += seconds
+
     def reset(self) -> None:
         """Возвращает таймер к исходной длительности."""
         self.remaining_time = self.duration
