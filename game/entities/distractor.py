@@ -53,26 +53,31 @@ class Distractor:
         self._cooldown_left = self.cooldown_duration
 
     def draw(self, surface: pygame.Surface, elapsed_time: float = 0.0) -> None:
-        """Рисует объект и ненавязчивую пульсирующую зону действия."""
+        """Рисует сам объект; радиус срабатывания остаётся невидимым."""
+        center = self.rect.center
         if self.is_ready:
-            pulse = 3 + int((math.sin(elapsed_time * 3.0) + 1) * 2)
-            pygame.draw.circle(
-                surface,
-                (*self.color, 45),
-                self.rect.center,
-                int(self.radius),
-                width=1,
-            )
+            pulse = 2 + int((math.sin(elapsed_time * 3.0) + 1) * 2)
+            # Компактный акцент вокруг маркера вместо визуализации хитбокса.
             pygame.draw.circle(
                 surface,
                 self.color,
-                self.rect.center,
-                self.rect.width // 2 + pulse,
+                center,
+                self.rect.width // 2 + pulse + 4,
                 width=2,
             )
 
-        pygame.draw.rect(surface, (55, 48, 48), self.rect.move(2, 4), border_radius=8)
-        pygame.draw.rect(surface, self.color, self.rect, border_radius=8)
-        pygame.draw.rect(surface, (245, 239, 225), self.rect, width=2, border_radius=8)
+        ready_factor = 1.0 if self.is_ready else 0.48
+        tint = tuple(int(channel * ready_factor) for channel in self.color)
+        pygame.draw.ellipse(surface, (42, 39, 43), self.rect.inflate(8, 8).move(2, 5))
+        pygame.draw.rect(surface, (48, 43, 49), self.rect.inflate(4, 4), border_radius=12)
+        pygame.draw.rect(surface, tint, self.rect, border_radius=10)
+        pygame.draw.rect(surface, (250, 244, 228), self.rect, width=2, border_radius=10)
+        pygame.draw.line(surface, (255, 255, 255),
+                         (self.rect.left + 9, self.rect.top + 5),
+                         (self.rect.right - 9, self.rect.top + 5), 2)
         label = self._font.render(self.symbol, True, (255, 255, 255))
-        surface.blit(label, label.get_rect(center=self.rect.center))
+        surface.blit(label, label.get_rect(center=center))
+        if not self.is_ready:
+            ratio = self._cooldown_left / self.cooldown_duration
+            pygame.draw.arc(surface, (255, 235, 190), self.rect.inflate(9, 9),
+                            -math.pi / 2, -math.pi / 2 + math.tau * (1 - ratio), 3)

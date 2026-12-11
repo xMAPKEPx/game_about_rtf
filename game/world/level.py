@@ -5,11 +5,10 @@ import pygame
 from game.entities.collectible import Collectible
 from game.entities.distractor import Distractor
 from game.entities.secret import HiddenCache
+from game.services.asset_manager import AssetManager
 from game.settings import (
     BED_COLOR,
     DESK_COLOR,
-    FLOOR_COLOR_A,
-    FLOOR_COLOR_B,
     FURNITURE_BORDER_COLOR,
     ROOM_BACKGROUND_COLOR,
     WALL_COLOR,
@@ -66,14 +65,33 @@ class DormitoryLevel(BaseLevel):
             ),
         ]
 
+        self._floor_layer = AssetManager.build_tile_layer(
+            self.world_size,
+            [self.bounds],
+            [
+                "environment/tiles/dorm_wood_01.png",
+                "environment/tiles/dorm_wood_02.png",
+                "environment/tiles/dorm_wood_03.png",
+                "environment/tiles/dorm_wood_04.png",
+            ],
+            secondary_tiles=[
+                "environment/tiles/dorm_stone_01.png",
+                "environment/tiles/dorm_stone_02.png",
+                "environment/tiles/dorm_stone_03.png",
+                "environment/tiles/dorm_stone_04.png",
+            ],
+            tile_size=self.TILE_SIZE,
+            base_color=ROOM_BACKGROUND_COLOR,
+            checkerboard=True,
+        )
+
     def draw(
         self,
         screen: pygame.Surface,
         elapsed_time: float = 0.0,
         player_rect: pygame.Rect | None = None,
     ) -> None:
-        screen.fill(ROOM_BACKGROUND_COLOR)
-        self._draw_floor(screen)
+        screen.blit(self._floor_layer, (0, 0))
         pygame.draw.rect(screen, WALL_COLOR, self.room_rect, width=12, border_radius=5)
 
         self._draw_bed(screen)
@@ -85,19 +103,15 @@ class DormitoryLevel(BaseLevel):
         for distractor in self.distractors:
             distractor.draw(screen, elapsed_time)
         if self.secret is not None and player_rect is not None:
-            self.secret.draw(screen, player_rect)
+            self.secret.draw(screen, player_rect, elapsed_time)
         for item in self.collectibles:
-            item.draw(screen)
-
-    def _draw_floor(self, screen: pygame.Surface) -> None:
-        for row, y in enumerate(range(self.bounds.top, self.bounds.bottom, self.TILE_SIZE)):
-            for column, x in enumerate(range(self.bounds.left, self.bounds.right, self.TILE_SIZE)):
-                color = FLOOR_COLOR_A if (row + column) % 2 == 0 else FLOOR_COLOR_B
-                tile = pygame.Rect(x, y, self.TILE_SIZE, self.TILE_SIZE).clip(self.bounds)
-                pygame.draw.rect(screen, color, tile)
+            item.draw(screen, elapsed_time)
 
     def _draw_bed(self, screen: pygame.Surface) -> None:
         pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, self.bed, border_radius=9)
+        AssetManager.blit_stretched(
+            screen, "environment/furniture/wood_surface.png", self.bed.inflate(-4, -4)
+        )
         inner = self.bed.inflate(-10, -10)
         pygame.draw.rect(screen, BED_COLOR, inner, border_radius=7)
         pillow = pygame.Rect(inner.x + 12, inner.y + 10, 62, 28)
@@ -109,6 +123,9 @@ class DormitoryLevel(BaseLevel):
         pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, self.desk, border_radius=7)
         tabletop = self.desk.inflate(-8, -8)
         pygame.draw.rect(screen, DESK_COLOR, tabletop, border_radius=5)
+        AssetManager.blit_stretched(
+            screen, "environment/furniture/wood_surface.png", tabletop.inflate(-3, -3)
+        )
         laptop = pygame.Rect(self.desk.centerx - 42, self.desk.centery - 31, 84, 55)
         pygame.draw.rect(screen, (55, 62, 78), laptop, border_radius=5)
         pygame.draw.rect(screen, (115, 175, 200), laptop.inflate(-8, -8), border_radius=3)
@@ -122,6 +139,9 @@ class DormitoryLevel(BaseLevel):
         pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, self.wardrobe, border_radius=5)
         inner = self.wardrobe.inflate(-7, -7)
         pygame.draw.rect(screen, (145, 105, 75), inner, border_radius=4)
+        AssetManager.blit_stretched(
+            screen, "environment/furniture/wood_surface.png", inner.inflate(-3, -3)
+        )
         pygame.draw.line(screen, FURNITURE_BORDER_COLOR, inner.center, (inner.centerx, inner.bottom), 3)
         pygame.draw.circle(screen, (225, 195, 125), (inner.centerx - 8, inner.centery), 3)
         pygame.draw.circle(screen, (225, 195, 125), (inner.centerx + 8, inner.centery), 3)
@@ -148,6 +168,9 @@ class DormitoryLevel(BaseLevel):
         pygame.draw.rect(screen, FURNITURE_BORDER_COLOR, self.bookshelf, border_radius=5)
         inner = self.bookshelf.inflate(-8, -8)
         pygame.draw.rect(screen, (126, 87, 59), inner, border_radius=3)
+        AssetManager.blit_stretched(
+            screen, "environment/furniture/wood_surface.png", inner.inflate(-2, -2)
+        )
         shelf_y = inner.centery
         pygame.draw.line(screen, FURNITURE_BORDER_COLOR, (inner.left, shelf_y), (inner.right, shelf_y), 5)
         book_colors = [

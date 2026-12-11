@@ -1,5 +1,6 @@
 """Скрытый необязательный тайник на уровне."""
 
+import math
 import pygame
 
 
@@ -48,15 +49,23 @@ class HiddenCache:
         self._is_found = True
         return True
 
-    def draw(self, surface: pygame.Surface, player_rect: pygame.Rect) -> None:
+    def draw(self, surface: pygame.Surface, player_rect: pygame.Rect,
+             elapsed_time: float = 0.0) -> None:
         if not self.is_visible_to(player_rect):
             return
 
         center = self.rect.center
-        pygame.draw.circle(surface, (224, 190, 105), center, 15, width=2)
-        pygame.draw.circle(surface, (245, 225, 175), center, 4)
-        label = self._font.render("?", True, (255, 240, 195))
-        surface.blit(label, label.get_rect(center=(center[0], center[1] - 22)))
+        pulse = 2 + int((math.sin(elapsed_time * 4.0) + 1) * 2)
+        pygame.draw.circle(surface, (91, 70, 38), center, 20 + pulse)
+        pygame.draw.circle(surface, (224, 190, 105), center, 16 + pulse, width=2)
+        pygame.draw.circle(surface, (255, 232, 164), center, 6)
+        for angle in range(0, 360, 90):
+            radians = math.radians(angle) + elapsed_time * 0.35
+            point = (round(center[0] + math.cos(radians) * (24 + pulse)),
+                     round(center[1] + math.sin(radians) * (24 + pulse)))
+            pygame.draw.circle(surface, (255, 224, 145), point, 2)
+        label = self._font.render("?", True, (255, 248, 215))
+        surface.blit(label, label.get_rect(center=(center[0], center[1] - 27 - pulse)))
 
     def _distance_to(self, player_rect: pygame.Rect) -> float:
         return pygame.Vector2(self.rect.center).distance_to(player_rect.center)

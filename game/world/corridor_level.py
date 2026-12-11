@@ -5,6 +5,7 @@ import pygame
 from game.entities.collectible import Collectible
 from game.entities.distractor import Distractor
 from game.entities.secret import HiddenCache
+from game.services.asset_manager import AssetManager
 from game.world.base_level import BaseLevel
 
 
@@ -20,7 +21,6 @@ class CorridorLevel(BaseLevel):
     TILE_SIZE = 48
 
     FLOOR_A = (160, 174, 181)
-    FLOOR_B = (150, 164, 172)
     ROOM_COLOR = (224, 231, 234)
     ROOM_BORDER = (91, 103, 111)
     WALL = (53, 65, 81)
@@ -145,6 +145,18 @@ class CorridorLevel(BaseLevel):
         self._small_font = pygame.font.SysFont("arial", 19, bold=True)
         self._large_font = pygame.font.SysFont("arial", 26, bold=True)
         self._cafeteria_font = pygame.font.SysFont("arial", 23, bold=True)
+        self._floor_layer = AssetManager.build_tile_layer(
+            self.world_size,
+            [self.block_a_corridor, self.block_b_corridor, self.connector],
+            [
+                "environment/tiles/hall_tile_01.png",
+                "environment/tiles/hall_tile_02.png",
+                "environment/tiles/hall_tile_03.png",
+                "environment/tiles/hall_tile_04.png",
+            ],
+            tile_size=self.TILE_SIZE,
+            base_color=(43, 51, 65),
+        )
 
     def _add_classroom(
         self,
@@ -163,7 +175,7 @@ class CorridorLevel(BaseLevel):
         player_rect: pygame.Rect | None = None,
     ) -> None:
         """Рисует весь большой этаж в мировых координатах."""
-        screen.fill((43, 51, 65))
+        screen.blit(self._floor_layer, (0, 0))
         self._draw_corridor(screen, self.block_a_corridor)
         self._draw_corridor(screen, self.block_b_corridor)
         self._draw_corridor(screen, self.connector)
@@ -180,17 +192,12 @@ class CorridorLevel(BaseLevel):
         for distractor in self.distractors:
             distractor.draw(screen, elapsed_time)
         if self.secret is not None and player_rect is not None:
-            self.secret.draw(screen, player_rect)
+            self.secret.draw(screen, player_rect, elapsed_time)
         for item in self.collectibles:
-            item.draw(screen)
+            item.draw(screen, elapsed_time)
 
     def _draw_corridor(self, screen: pygame.Surface, rect: pygame.Rect) -> None:
-        """Заполняет проход шахматной плиткой."""
-        for row, y in enumerate(range(rect.top, rect.bottom, self.TILE_SIZE)):
-            for column, x in enumerate(range(rect.left, rect.right, self.TILE_SIZE)):
-                color = self.FLOOR_A if (row + column) % 2 == 0 else self.FLOOR_B
-                tile = pygame.Rect(x, y, self.TILE_SIZE, self.TILE_SIZE).clip(rect)
-                pygame.draw.rect(screen, color, tile)
+        """Рисует границы прохода поверх заранее собранной текстуры пола."""
         pygame.draw.rect(screen, self.WALL, rect, width=8)
 
     def _draw_entrance(self, screen: pygame.Surface) -> None:
@@ -212,9 +219,15 @@ class CorridorLevel(BaseLevel):
 
         # Линия стойки и доступные для обхода столы.
         pygame.draw.rect(screen, (108, 91, 77), self.cafeteria_counter, border_radius=5)
+        AssetManager.blit_stretched(
+            screen, "environment/furniture/wood_surface.png", self.cafeteria_counter.inflate(-4, -4)
+        )
         pygame.draw.rect(screen, (76, 65, 58), self.cafeteria_counter, width=3, border_radius=5)
         for table in self.cafeteria_tables:
             pygame.draw.rect(screen, (119, 94, 72), table, border_radius=7)
+            AssetManager.blit_stretched(
+                screen, "environment/furniture/wood_surface.png", table.inflate(-5, -5)
+            )
             pygame.draw.rect(screen, (71, 61, 55), table, width=3, border_radius=7)
             pygame.draw.circle(screen, (225, 214, 190), table.center, 5)
 
