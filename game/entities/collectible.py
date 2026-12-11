@@ -3,6 +3,8 @@
 import math
 import pygame
 
+from game.services.asset_manager import AssetManager
+
 
 class Collectible:
     """Предмет для подбора; анимация не влияет на его область взаимодействия."""
@@ -16,6 +18,11 @@ class Collectible:
         self.symbol = symbol
         self._collected = False
         self._font = pygame.font.SysFont("arial", 18, bold=True)
+        self._sprite_path = f"collectibles/{item_id}.png"
+        try:
+            self._sprite = AssetManager.load_image(self._sprite_path)
+        except (FileNotFoundError, pygame.error):
+            self._sprite = None
 
     @property
     def is_collected(self) -> bool:
@@ -31,16 +38,21 @@ class Collectible:
     def draw(self, surface: pygame.Surface, elapsed_time: float = 0.0) -> None:
         if self._collected:
             return
+
         bob = round(math.sin(elapsed_time * 3.2 + self.rect.x * 0.01) * 3)
         pulse = 2 + round((math.sin(elapsed_time * 2.5 + self.rect.y * 0.01) + 1) * 1.5)
-        floating = self.rect.move(0, bob)
-        center = floating.center
-        pygame.draw.ellipse(surface, (55, 49, 45), self.rect.move(3, 5))
-        pygame.draw.circle(surface, (*self.color, 45), center, 22 + pulse, width=2)
-        pygame.draw.rect(surface, (48, 44, 49), floating.move(0, 2), border_radius=7)
-        pygame.draw.rect(surface, self.color, floating, border_radius=7)
-        pygame.draw.rect(surface, (255, 246, 220), floating, width=2, border_radius=7)
-        pygame.draw.line(surface, (255, 255, 255), (floating.left + 6, floating.top + 5),
-                         (floating.right - 6, floating.top + 5), 2)
-        label = self._font.render(self.symbol, True, (255, 255, 255))
-        surface.blit(label, label.get_rect(center=center))
+        center = (self.rect.centerx, self.rect.centery + bob)
+        pygame.draw.ellipse(surface, (55, 49, 45),
+                            pygame.Rect(center[0] - 14, self.rect.bottom - 2, 28, 8))
+        pygame.draw.circle(surface, (*self.color, 45), center, 25 + pulse, width=2)
+
+        if self._sprite is not None:
+            destination = pygame.Rect(center[0] - 23, center[1] - 26, 46, 50)
+            AssetManager.blit_contained(surface, self._sprite_path, destination)
+        else:
+            floating = self.rect.move(0, bob)
+            pygame.draw.rect(surface, (48, 44, 49), floating.move(0, 2), border_radius=7)
+            pygame.draw.rect(surface, self.color, floating, border_radius=7)
+            pygame.draw.rect(surface, (255, 246, 220), floating, width=2, border_radius=7)
+            label = self._font.render(self.symbol, True, (255, 255, 255))
+            surface.blit(label, label.get_rect(center=center))

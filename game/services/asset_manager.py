@@ -116,3 +116,30 @@ class AssetManager:
             return
         textured = cls.load_scaled(relative_path, destination.size)
         target.blit(textured, destination)
+
+    @classmethod
+    def blit_contained(
+        cls,
+        target: pygame.Surface,
+        relative_path: str,
+        destination: pygame.Rect,
+        *,
+        opacity: int = 255,
+    ) -> pygame.Rect:
+        """Рисует PNG по центру области, сохраняя исходные пропорции."""
+        if destination.width <= 0 or destination.height <= 0:
+            return pygame.Rect(destination.topleft, (0, 0))
+
+        source = cls.load_image(relative_path)
+        scale = min(destination.width / source.get_width(),
+                    destination.height / source.get_height())
+        size = (max(1, round(source.get_width() * scale)),
+                max(1, round(source.get_height() * scale)))
+        image = cls.load_scaled(relative_path, size)
+        if opacity < 255:
+            image = image.copy()
+            image.set_alpha(max(0, min(255, opacity)))
+
+        actual = image.get_rect(center=destination.center)
+        target.blit(image, actual)
+        return actual

@@ -2,6 +2,7 @@
 
 import pygame
 
+from game.entities.ambient_npc import AmbientNPC
 from game.entities.collectible import Collectible
 from game.entities.distractor import Distractor
 from game.entities.secret import HiddenCache
@@ -101,6 +102,23 @@ class UpperFloorLevel(BaseLevel):
             Collectible("lab_key", "Ключ от лаборатории", (1480, 1150), (105, 145, 185), "К"),
         ]
 
+        self.npcs = [
+            AmbientNPC(
+                "Студенты после пары", (520, 1150),
+                [
+                    "После лекции лучше сразу разобрать конспект — потом будет проще.",
+                    "В лабораторной Р-232 сегодня много интересного. Не опаздывай!",
+                ],
+            ),
+            AmbientNPC(
+                "Ребята у перехода", (1490, 1150),
+                [
+                    "На втором этаже ищи аудитории Р-2XX.",
+                    "Не отвлекайся надолго: таймер всё ещё идёт!",
+                ],
+            ),
+        ]
+
         self.distractors = [
             Distractor(
                 "lab_group", "Компания у лаборатории", (1670, 410), (175, 105, 145), "!",
@@ -179,6 +197,9 @@ class UpperFloorLevel(BaseLevel):
         self._draw_classrooms(screen)
         self._draw_building_labels(screen)
         self._draw_common_areas(screen)
+
+        for npc in self.npcs:
+            npc.draw(screen, elapsed_time, player_rect)
 
         for distractor in self.distractors:
             distractor.draw(screen, elapsed_time)

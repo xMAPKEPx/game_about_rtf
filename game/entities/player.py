@@ -1,8 +1,9 @@
-"""Управляемая героиня и процедурная анимация её спрайта."""
+"""Управляемая героиня с растровыми спрайтами и анимацией ходьбы."""
 
 import math
 import pygame
 
+from game.services.asset_manager import AssetManager
 from game.settings import (
     PLAYER_HAIR_COLOR, PLAYER_SHIRT_COLOR, PLAYER_SIZE,
     PLAYER_SKIN_COLOR, PLAYER_SPEED,
@@ -19,6 +20,8 @@ class Player:
         self.facing = "down"
         self._moving = False
         self._animation_time = 0.0
+        self._sprite_frames: dict[str, list[pygame.Surface]] = {}
+        self._load_sprite_frames()
 
     def update(self, dt: float, bounds: pygame.Rect, obstacles: list[pygame.Rect],
                speed_multiplier: float = 1.0) -> None:
@@ -58,22 +61,55 @@ class Player:
         self.rect.x = round(self.position.x)
         self.rect.y = round(self.position.y)
 
+    def _load_sprite_frames(self) -> None:
+        """Предзагружает 16 кадров героини: 4 направления по 4 фазы шага."""
+        for direction in ("down", "up", "left", "right"):
+            frames: list[pygame.Surface] = []
+            try:
+                for frame in range(4):
+                    frames.append(AssetManager.load_scaled(
+                        f"player/{direction}_{frame}.png", (56, 64)
+                    ))
+            except (FileNotFoundError, pygame.error):
+                # При неполном наборе ресурсов используется прежний процедурный спрайт.
+                self._sprite_frames.clear()
+                return
+            self._sprite_frames[direction] = frames
+
     def draw(self, surface: pygame.Surface) -> None:
+        """Отрисовывает малинововолосую студентку, не меняя физический Rect."""
+        frames = self._sprite_frames.get(self.facing)
+        if frames:
+            frame_index = int(self._animation_time * 0.4) % len(frames) if self._moving else 0
+            sprite = frames[frame_index]
+            bob = round(abs(math.sin(self._animation_time)) * 1.0) if self._moving else 0
+            # Нижняя точка изображения привязана к физическому Rect; хитбокс остаётся 30×42.
+            destination = sprite.get_rect(
+                midbottom=(self.rect.centerx, self.rect.bottom + 2 - bob)
+            )
+            shadow = pygame.Rect(
+                self.rect.centerx - 12, self.rect.bottom - 3, 24, 7
+            )
+            pygame.draw.ellipse(surface, (45, 39, 49), shadow)
+            surface.blit(sprite, destination)
+            return
+
+        self._draw_procedural_fallback(surface)
+
+    def _draw_procedural_fallback(self, surface: pygame.Surface) -> None:
+        """Старый спрайт оставлен как страховка при отсутствии PNG-ресурсов."""
         x, y = self.rect.topleft
         w, h = self.rect.size
         step = math.sin(self._animation_time) if self._moving else 0.0
         bob = round(abs(step) * 1.5) if self._moving else 0
-        # Тень и ноги: чередование шага не меняет физический хитбокс.
         pygame.draw.ellipse(surface, (55, 48, 48), (x + 2, y + h - 7, w - 4, 10))
         leg_shift = round(step * 3) if self._moving else 0
         pygame.draw.line(surface, (54, 59, 76), (x + 11, y + 31 - bob), (x + 10 - leg_shift, y + h - 3), 5)
         pygame.draw.line(surface, (54, 59, 76), (x + 20, y + 31 - bob), (x + 21 + leg_shift, y + h - 3), 5)
         pygame.draw.ellipse(surface, (42, 43, 54), (x + 4 - leg_shift, y + h - 6, 12, 6))
         pygame.draw.ellipse(surface, (42, 43, 54), (x + 16 + leg_shift, y + h - 6, 12, 6))
-        # Рюкзак виден сбоку и со спины.
         pack_x = x + (1 if self.facing == "left" else 22 if self.facing == "right" else 4)
         pygame.draw.rect(surface, (112, 78, 123), (pack_x, y + 18 - bob, 7, 15), border_radius=3)
-        # Руки и корпус.
         arm_shift = round(step * 2) if self._moving else 0
         pygame.draw.line(surface, PLAYER_SKIN_COLOR, (x + 6, y + 21 - bob), (x + 3 - arm_shift, y + 31 - bob), 4)
         pygame.draw.line(surface, PLAYER_SKIN_COLOR, (x + 24, y + 21 - bob), (x + 27 + arm_shift, y + 31 - bob), 4)
@@ -81,13 +117,11 @@ class Player:
         pygame.draw.rect(surface, (48, 75, 112), body.move(0, 2), border_radius=6)
         pygame.draw.rect(surface, PLAYER_SHIRT_COLOR, body, border_radius=6)
         pygame.draw.line(surface, (155, 195, 230), (body.left + 4, body.top + 5), (body.right - 4, body.top + 5), 2)
-        # Голова и волосы.
         head = (x + w // 2, y + 12 - bob)
         pygame.draw.circle(surface, PLAYER_SKIN_COLOR, head, 9)
         pygame.draw.arc(surface, PLAYER_HAIR_COLOR, pygame.Rect(x + 5, y + 1 - bob, w - 10, 22), math.pi, math.tau, 6)
         pygame.draw.circle(surface, PLAYER_HAIR_COLOR, (x + 8, y + 12 - bob), 4)
         pygame.draw.circle(surface, PLAYER_HAIR_COLOR, (x + 22, y + 12 - bob), 4)
-        # Глаза направлены в сторону движения.
         eye_y = head[1] + (1 if self.facing == "down" else -1)
         if self.facing in ("left", "right"):
             eye_x = head[0] + (-3 if self.facing == "left" else 3)

@@ -2,6 +2,7 @@
 
 import pygame
 
+from game.entities.ambient_npc import AmbientNPC
 from game.entities.collectible import Collectible
 from game.entities.distractor import Distractor
 from game.entities.secret import HiddenCache
@@ -111,6 +112,23 @@ class CorridorLevel(BaseLevel):
             Collectible("student_pass", "Студенческий пропуск", (1835, 270), (165, 105, 155), "П"),
         ]
 
+        self.npcs = [
+            AmbientNPC(
+                "Студенты у столовой", (1280, 395),
+                [
+                    "Сегодня в столовой снова очередь. Хорошо, что до зачёта ещё есть время!",
+                    "Мы после пары обсуждаем лабораторную. Удачи с подготовкой!",
+                ],
+            ),
+            AmbientNPC(
+                "Старшекурсники в холле", (1510, 700),
+                [
+                    "На первом этаже аудитории начинаются с Р-1. Не перепутай корпус!",
+                    "Совет: сначала собери материалы, а потом иди на зачёт.",
+                ],
+            ),
+        ]
+
         self.distractors = [
             Distractor(
                 "water_cooler", "Кулер", (415, 520), (90, 155, 175), "В",
@@ -188,6 +206,9 @@ class CorridorLevel(BaseLevel):
         self._draw_classrooms(screen)
         self._draw_building_labels(screen)
         self._draw_lobby_objects(screen)
+
+        for npc in self.npcs:
+            npc.draw(screen, elapsed_time, player_rect)
 
         for distractor in self.distractors:
             distractor.draw(screen, elapsed_time)

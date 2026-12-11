@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 
 import pygame
 
+from game.entities.ambient_npc import AmbientNPC
 from game.entities.collectible import Collectible
 from game.entities.distractor import Distractor
 from game.entities.secret import HiddenCache
@@ -43,6 +44,7 @@ class BaseLevel(ABC):
         self.obstacles: list[pygame.Rect] = []
         self.collectibles: list[Collectible] = []
         self.distractors: list[Distractor] = []
+        self.npcs: list[AmbientNPC] = []
         self.secret: HiddenCache | None = None
 
     def find_nearby_collectible(
@@ -58,6 +60,16 @@ class BaseLevel(ABC):
             key=lambda item: pygame.Vector2(item.rect.center).distance_to(
                 player_rect.center
             ),
+        )
+
+    def find_nearby_npc(self, player_rect: pygame.Rect) -> AmbientNPC | None:
+        """Возвращает ближайшую группу студентов в зоне разговора."""
+        nearby = [npc for npc in self.npcs if npc.is_near(player_rect)]
+        if not nearby:
+            return None
+        return min(
+            nearby,
+            key=lambda npc: pygame.Vector2(npc.rect.center).distance_to(player_rect.center),
         )
 
     def find_nearby_secret(self, player_rect: pygame.Rect) -> HiddenCache | None:

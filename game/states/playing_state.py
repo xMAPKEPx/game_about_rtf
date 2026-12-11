@@ -76,7 +76,13 @@ class PlayingState(BaseState):
             self.message_timer = 3.0
             return
 
-        self.message = "Рядом нет предметов или тайников. Подойди поближе."
+        npc = self.level.find_nearby_npc(self.player.rect)
+        if npc is not None:
+            self.message = f"{npc.name}: {npc.interact()}"
+            self.message_timer = 4.0
+            return
+
+        self.message = "Рядом нет предметов, тайников или студентов. Подойди поближе."
         self.message_timer = 1.8
 
     def _update_distractors(self, dt: float) -> None:
@@ -145,6 +151,7 @@ class PlayingState(BaseState):
 
         nearby_item = self.level.find_nearby_collectible(self.player.rect)
         nearby_secret = self.level.find_nearby_secret(self.player.rect)
+        nearby_npc = self.level.find_nearby_npc(self.player.rect)
         hint = None
         if self.distraction_timer > 0.0 and self.active_distractor is not None:
             hint = f"Отвлечение: {self.active_distractor.title}"
@@ -154,6 +161,8 @@ class PlayingState(BaseState):
             hint = "E — открыть тайник"
         elif self.message_timer > 0:
             hint = self.message
+        elif nearby_npc is not None:
+            hint = f"E — поговорить: {nearby_npc.name}"
         elif self.objectives.is_complete:
             hint = "Все материалы собраны!"
 
