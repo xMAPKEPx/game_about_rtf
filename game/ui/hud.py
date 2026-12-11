@@ -42,7 +42,7 @@ class HUD:
             MUTED_TEXT_COLOR,
         )
         controls = self.info_font.render(
-            "WASD / стрелки — движение   E — действие   ESC — меню",
+            "WASD / стрелки — движение   E — действие   ESC — меню   M — звук",
             True,
             MUTED_TEXT_COLOR,
         )

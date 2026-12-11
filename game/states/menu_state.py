@@ -20,6 +20,7 @@ class MenuState(BaseState):
 
         self.title_font = pygame.font.Font(None, 76)
         self.subtitle_font = pygame.font.Font(None, 30)
+        self.audio_hint_font = pygame.font.Font(None, 23)
         self.button_font = pygame.font.Font(None, 32)
 
         button_width = 320
@@ -101,13 +102,19 @@ class MenuState(BaseState):
 
         title = self.title_font.render("Зачёт или жизнь?", True, TEXT_COLOR)
         subtitle = self.subtitle_font.render(
-            "Общежитие, университет и два зачёта — сможешь справиться?",
+            "Три этажа, три зачёта и сотня отвлечений — справишься?",
             True,
             MUTED_TEXT_COLOR,
         )
 
         screen.blit(title, title.get_rect(center=(WINDOW_WIDTH // 2, 145)))
         screen.blit(subtitle, subtitle.get_rect(center=(WINDOW_WIDTH // 2, 205)))
+        audio_hint = self.audio_hint_font.render(
+            "M — включить/выключить звук     + / − — громкость",
+            True,
+            MUTED_TEXT_COLOR,
+        )
+        screen.blit(audio_hint, audio_hint.get_rect(center=(WINDOW_WIDTH // 2, 238)))
 
         unlocked = min(
             self.application.save_manager.unlocked_level,

@@ -5,6 +5,7 @@ from collections.abc import Callable
 import pygame
 
 from game.settings import FPS, MAX_DELTA_TIME, WINDOW_SIZE, WINDOW_TITLE
+from game.services.audio_manager import AudioManager
 from game.services.database import Database
 from game.services.save_manager import SaveManager
 from game.states.base_state import BaseState
@@ -26,6 +27,7 @@ class Application:
         pygame.init()
         pygame.font.init()
 
+        self.audio_manager = AudioManager()
         self.screen = pygame.display.set_mode(WINDOW_SIZE)
         pygame.display.set_caption(WINDOW_TITLE)
         self.clock = pygame.time.Clock()
@@ -46,6 +48,7 @@ class Application:
         }
 
         self._current_state: BaseState | None = None
+        self._has_started = False
         self._pending_state_name: str | None = "menu"
         self._apply_pending_state()
 
@@ -81,6 +84,19 @@ class Application:
         self._current_state = state_factory(self)
         self._current_state.on_enter()
 
+        music_by_state = {
+            "menu": "menu",
+            "level_select": "menu",
+            "playing": "explore",
+            "exam": "exam",
+            "result": "menu",
+        }
+        self.audio_manager.play_music(music_by_state[state_name])
+        # Звук перехода не воспроизводится при первом запуске приложения.
+        if self._has_started:
+            self.audio_manager.play_sfx("transition")
+        self._has_started = True
+
     def run(self) -> None:
         """Запускает основной игровой цикл."""
         try:
@@ -94,6 +110,13 @@ class Application:
                     if event.type == pygame.QUIT:
                         self.is_running = False
                         break
+                    if event.type == pygame.KEYDOWN:
+                        if event.key == pygame.K_m:
+                            self.audio_manager.toggle_mute()
+                        elif event.key in (pygame.K_PLUS, pygame.K_EQUALS, pygame.K_KP_PLUS):
+                            self.audio_manager.change_volume(self.audio_manager.VOLUME_STEP)
+                        elif event.key in (pygame.K_MINUS, pygame.K_KP_MINUS):
+                            self.audio_manager.change_volume(-self.audio_manager.VOLUME_STEP)
 
                 if not self.is_running:
                     break
@@ -112,4 +135,5 @@ class Application:
             if self._current_state is not None:
                 self._current_state.on_exit()
                 self._current_state = None
+            self.audio_manager.shutdown()
             pygame.quit()

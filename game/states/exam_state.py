@@ -127,10 +127,12 @@ class ExamState(BaseState):
 
         is_correct = answer_index == self.current_question["correct"]
         if is_correct:
+            self.application.audio_manager.play_sfx("correct")
             self.score += 1
             self.feedback_text = "Верно! Хороший ответ."
             self.feedback_color = (135, 225, 160)
         else:
+            self.application.audio_manager.play_sfx("wrong")
             correct_number = self.current_question["correct"] + 1
             self.feedback_text = f"Неверно. Правильный ответ: {correct_number}."
             self.feedback_color = (245, 155, 135)
@@ -146,6 +148,7 @@ class ExamState(BaseState):
 
         self.time_left = max(0.0, self.time_left - dt)
         if self.time_left == 0.0:
+            self.application.audio_manager.play_sfx("timeout")
             self.feedback_text = "Время вышло. Переходим к следующему вопросу."
             self.feedback_color = (245, 190, 120)
             self.feedback_timer = self.FEEDBACK_DURATION
@@ -154,6 +157,7 @@ class ExamState(BaseState):
         self.question_index += 1
         if self.question_index >= len(self.questions):
             passed = self.score >= 3
+            self.application.audio_manager.play_sfx("exam_pass" if passed else "exam_fail")
             self.application.save_manager.record_exam(
                 self.application.level_manager.current_level_number,
                 self.score,
@@ -234,7 +238,7 @@ class ExamState(BaseState):
             screen.blit(label, (rect.x + 18, rect.y + (rect.height - label.get_height()) // 2))
 
         footer = self.info_font.render(
-            "ESC — выйти в главное меню",
+            "ESC — меню   M — звук",
             True,
             MUTED_TEXT_COLOR,
         )

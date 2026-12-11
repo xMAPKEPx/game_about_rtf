@@ -58,6 +58,7 @@ class PlayingState(BaseState):
         item = self.level.find_nearby_collectible(self.player.rect)
         if item is not None:
             if self.objectives.collect(item):
+                self.application.audio_manager.play_sfx("pickup")
                 self.message = f"Получено: {item.title}!"
                 self.message_timer = 2.0
                 if self.objectives.is_complete:
@@ -68,6 +69,7 @@ class PlayingState(BaseState):
 
         secret = self.level.find_nearby_secret(self.player.rect)
         if secret is not None and secret.reveal():
+            self.application.audio_manager.play_sfx("secret")
             self.timer.add_time(secret.reward_seconds)
             self.application.save_manager.mark_secret_found(self.level_number)
             self.message = f"Секрет найден! +{int(secret.reward_seconds)} секунд."
@@ -86,6 +88,7 @@ class PlayingState(BaseState):
             self.distraction_timer = max(0.0, self.distraction_timer - dt)
             if self.distraction_timer == 0.0:
                 self.active_distractor = None
+                self.application.audio_manager.play_sfx("distractor_end")
                 self.message = "Соберись! Возвращаемся к делу."
                 self.message_timer = 2.0
             return
@@ -93,6 +96,7 @@ class PlayingState(BaseState):
         for distractor in self.level.distractors:
             if distractor.is_ready and distractor.is_near(self.player.rect):
                 distractor.activate()
+                self.application.audio_manager.play_sfx("distractor")
                 self.active_distractor = distractor
                 self.distraction_timer = self.DISTRACTION_DURATION
                 self.message = distractor.message
@@ -102,6 +106,7 @@ class PlayingState(BaseState):
     def update(self, dt: float) -> None:
         self.timer.update(dt)
         if self.timer.is_finished:
+            self.application.audio_manager.play_sfx("timeout")
             self.application.result_data = {
                 "kind": "time_out",
                 "level_number": self.application.level_manager.current_level_number,
