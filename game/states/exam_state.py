@@ -27,14 +27,79 @@ class ExamState(BaseState):
         ]
 
         self.title_font = pygame.font.SysFont("arial", 28, bold=True)
-        self.question_font = pygame.font.SysFont("arial", 29, bold=True)
         self.answer_font = pygame.font.SysFont("arial", 23)
         self.info_font = pygame.font.SysFont("arial", 19)
         self.feedback_font = pygame.font.SysFont("arial", 22, bold=True)
 
+        # Подбираем размер и переносы один раз: не пересчитываем их каждый кадр.
+        self.question_panel = pygame.Rect(90, 118, 780, 112)
+        self.question_layouts = [
+            self._build_question_layout(question["text"])
+            for question in self.questions
+        ]
+
     @property
     def current_question(self) -> dict:
         return self.questions[self.question_index]
+
+    @staticmethod
+    def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
+        """Переносит текст по словам, разбивая только слишком длинные слова."""
+        lines: list[str] = []
+        current_line = ""
+
+        for word in str(text).split():
+            # Обычные слова переносим целиком, чтобы не ломать чтение.
+            if font.size(word)[0] <= max_width:
+                candidate = f"{current_line} {word}" if current_line else word
+                if font.size(candidate)[0] <= max_width:
+                    current_line = candidate
+                else:
+                    if current_line:
+                        lines.append(current_line)
+                    current_line = word
+                continue
+
+            # Защита на случай очень длинного идентификатора или слова без пробелов.
+            if current_line:
+                lines.append(current_line)
+                current_line = ""
+
+            fragment = ""
+            for character in word:
+                candidate = fragment + character
+                if fragment and font.size(candidate)[0] > max_width:
+                    lines.append(fragment)
+                    fragment = character
+                else:
+                    fragment = candidate
+            current_line = fragment
+
+        if current_line:
+            lines.append(current_line)
+
+        return lines or [""]
+
+    def _build_question_layout(self, text: str) -> tuple[pygame.font.Font, list[str], int]:
+        """Подбирает самый крупный шрифт, при котором вопрос помещается в блок."""
+        horizontal_padding = 30
+        vertical_padding = 16
+        max_width = self.question_panel.width - horizontal_padding * 2
+        max_height = self.question_panel.height - vertical_padding * 2
+
+        # 29 px — прежний размер. Уменьшаем его только при необходимости.
+        for font_size in range(29, 11, -1):
+            font = pygame.font.SysFont("arial", font_size, bold=True)
+            lines = self._wrap_text(text, font, max_width)
+            line_height = max(font.get_linesize(), font.get_height() + 2)
+            if len(lines) * line_height <= max_height:
+                return font, lines, line_height
+
+        # Крайний резерв для необычно длинного текста.
+        font = pygame.font.SysFont("arial", 12, bold=True)
+        lines = self._wrap_text(text, font, max_width)
+        line_height = max(font.get_linesize(), font.get_height() + 1)
+        return font, lines, line_height
 
     def handle_events(self, events: list[pygame.event.Event]) -> None:
         for event in events:
@@ -131,10 +196,19 @@ class ExamState(BaseState):
         )
         screen.blit(score_label, (24, 82))
 
-        question_panel = pygame.Rect(90, 118, 780, 112)
-        pygame.draw.rect(screen, PANEL_COLOR, question_panel, border_radius=12)
-        question_surface = self.question_font.render(self.current_question["text"], True, TEXT_COLOR)
-        screen.blit(question_surface, question_surface.get_rect(center=question_panel.center))
+        pygame.draw.rect(screen, PANEL_COLOR, self.question_panel, border_radius=12)
+        question_font, question_lines, line_height = self.question_layouts[self.question_index]
+        total_text_height = len(question_lines) * line_height
+        text_top = self.question_panel.centery - total_text_height // 2
+        for line_index, line in enumerate(question_lines):
+            question_surface = question_font.render(line, True, TEXT_COLOR)
+            line_rect = question_surface.get_rect(
+                center=(
+                    self.question_panel.centerx,
+                    text_top + line_index * line_height + line_height // 2,
+                )
+            )
+            screen.blit(question_surface, line_rect)
 
         if self.feedback_text:
             feedback = self.feedback_font.render(self.feedback_text, True, self.feedback_color)
